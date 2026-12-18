@@ -1,9 +1,11 @@
 # cargo-deny policy for ci-adapter (run in CI by rust-ci.yml; locally: `cargo deny check`). Adapted from wallet-oidc.
 
+# The graph checked: the two platforms the node image is built for.
 [graph]
 targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
 
 [advisories]
+# No advisory is ignored: an ignore needs a dated reason and an expiry here.
 ignore = [
 ]
 # RustSec advisories: vulnerable and yanked crates fail the build; unmaintained crates are reported for the whole graph so a replacement can be planned.
@@ -15,6 +17,8 @@ unmaintained = "all"
 allow = [
     "0BSD",
     "Apache-2.0",
+    # Apache-2.0 with the LLVM exception only widens what Apache-2.0 allows; reached through the `cluster` feature (kube, tower-http, psm, ar_archive_writer).
+    "Apache-2.0 WITH LLVM-exception",
     "BSD-2-Clause",
     "BSD-3-Clause",
     "CDLA-Permissive-2.0",
@@ -24,9 +28,11 @@ allow = [
     "Unlicense",
     "Zlib",
 ]
+# How sure the licence detector must be before a file's text counts as that licence.
 confidence-threshold = 0.9
 
 [bans]
+# Wildcard version requirements would make a build depend on whatever is newest.
 # Duplicate versions are reported, not fatal.
 multiple-versions = "warn"
 wildcards = "deny"

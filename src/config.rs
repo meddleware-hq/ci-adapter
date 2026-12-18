@@ -24,6 +24,12 @@ pub struct Config {
     /// The Radicle home (`RAD_HOME`) whose `storage/` holds the repositories; needed to read `.radicle/ci.yaml` and to archive the commit.
     #[serde(default)]
     pub radicle_home: Option<String>,
+    /// Where a finished job's log is written, one `<job name>.log` file each (the broker's report page serves this directory); no log is kept when unset.
+    #[serde(default)]
+    pub log_dir: Option<String>,
+    /// The page that shows a run, without the run id: the broker is told `<info_base_url>/<run id>` as the run's `info_url`.
+    #[serde(default)]
+    pub info_base_url: Option<String>,
     /// The `rad` program that reads patch operation logs (default `rad` on `PATH`); used only when `radicle_home` is set.
     #[serde(default = "default_rad")]
     pub rad_path: String,

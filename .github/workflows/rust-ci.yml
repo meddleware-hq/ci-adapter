@@ -37,15 +37,18 @@ jobs:
 
       # Every lint is an error: a warning that is allowed to stay becomes noise within a month.
       - name: Clippy
-        run: cargo clippy --all-targets --locked -- -D warnings
+        run: cargo clippy --all-targets --locked -- -D warnings && cargo clippy --all-targets --locked --features cluster -- -D warnings
 
       # `--locked` fails if Cargo.lock is out of date, so CI builds exactly what was reviewed.
       - name: Test
-        run: cargo test --locked
+        run: cargo test --locked --features cluster
 
       # Advisories, licences, bans and sources per deny.toml.
       - name: cargo deny
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          # The `cluster` feature brings in kube and tokio: check the whole graph.
+          arguments: --all-features
 
   # The oldest compiler the manifest promises to support (`rust-version` in Cargo.toml).
   msrv:
@@ -54,6 +57,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the declared minimum toolchain
-        run: rustup toolchain install 1.89 --profile minimal --no-self-update && rustup default 1.89
-      - name: Test on the declared minimum toolchain
-        run: cargo test --locked
+        run: rustup toolchain install 1.95 --profile minimal --no-self-update && rustup default 1.95
+      - name: Test on the declared minimum toolchain, with and without the cluster feature
+        run: cargo test --locked && cargo test --locked --features cluster

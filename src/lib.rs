@@ -10,6 +10,7 @@
 //! 5. [`response`]: what lines go back to the broker?
 //! 6. [`approvals`]: who applied a label (read from the patch's operation log)?
 //! 7. [`source`]: where do the repository's files come from (the node's storage, read with `git`)?
+//! 8. [`cluster`]: how does a run become Jobs on the cluster (create, deliver the source, wait, keep the log), behind a trait with a fake for tests?
 //!
 //! Main exports: [`event::Request`], [`classify::classify`], [`spec::RunSpec`], [`job::render_job`], [`response::Response`].
 //! The rules (D159 in the workspace's decision log): code from a delegate runs in a hardened pod with no secrets; code from anyone else never runs until
@@ -19,12 +20,17 @@
 pub mod approvals;
 /// Who may run, and in which tier (the trust policy, D159).
 pub mod classify;
+/// The cluster mode: one run as Jobs on the cluster, behind a trait.
+pub mod cluster;
 /// The operator's configuration: namespaces, runtime class, the allow-list of images.
 pub mod config;
 /// The broker's request line and what it means.
 pub mod event;
 /// The hardened Kubernetes `Job` that carries out a run.
 pub mod job;
+/// The Kubernetes implementation of the cluster mode (cargo feature `cluster`).
+#[cfg(feature = "cluster")]
+pub mod kube_runner;
 /// Running `git` and `rad` with a bound on their output and their time.
 pub mod proc;
 /// The lines the adapter answers the broker with.

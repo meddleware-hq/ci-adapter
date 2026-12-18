@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [0.0.4] - 2026-12-18
+
+The cluster mode (FU-0253).
+
+### Added
+- `cluster`: `run_jobs` turns one run into Jobs behind the `JobRunner` trait: create the Job, wait for the `source` container, stream the commit's `git archive` into it, wait for the end, keep the log, answer the broker with exactly one `triggered` and one `finished` line. Sequential jobs stop at the first failure; a broken step deletes the Job it made; a name clash deletes nothing.
+- `kube_runner` (cargo feature `cluster`): the Kubernetes implementation (kube 5.3.0, rustls, `ws` attach). The default build has no Kubernetes client.
+- Configuration keys `log_dir` and `info_base_url`.
+- `scripts/rehearse.sh`: 14 checks against a real cluster; passed on the node under the adapter's own ServiceAccount.
+
+### Changed
+- `rust-version` is 1.95 (kube's minimum); the MSRV job and CI test with and without the `cluster` feature; `cargo deny` checks all features, and `Apache-2.0 WITH LLVM-exception` is allowed.
+- The workspace's `post-bootstrap/_prepared/ci/rbac.yaml` grants `get` as well as `create` on `pods/attach`: a WebSocket attach is a GET.
+
 ## [0.0.3] - 2026-12-10
 
 Audit fixes (F1 to F7, F9, F10 of `docs/audit/ci-adapter-audit.md`) and the approvals source.

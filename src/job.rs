@@ -37,6 +37,11 @@ fn limits(r: Resources) -> (&'static str, &'static str, i64) {
     }
 }
 
+/// How long a Job of this resource class may run, in seconds (the Job's `activeDeadlineSeconds`).
+pub fn deadline_seconds(r: Resources) -> u64 {
+    limits(r).2.unsigned_abs()
+}
+
 /// The Job's name: `ci-<commit prefix>-<job name>` (a DNS label, at most 63 characters).
 pub fn job_name(commit: &str, job: &str) -> String {
     let short: String = commit.chars().take(10).collect();

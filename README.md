@@ -48,6 +48,8 @@ An unknown key is an error (a typo does not fall back to a default). The file is
 | `sandbox_runtime_class` | `kata` | The RuntimeClass of the sandbox (`gvisor` if Kata cannot be used). |
 | `radicle_home` | none | The node's `RAD_HOME`. Needed to read `.radicle/ci.yaml` from the commit and to read approvals; without it nothing runs (a stranger's patch always waits). |
 | `rad_path` | `rad` | The `rad` program used for `rad cob log`. |
+| `log_dir` | none | Where each job's log is kept, as `<job name>.log`. Logs are untrusted text and never go to standard output. |
+| `info_base_url` | none | The base of the `info_url` the broker shows; the run id is appended. |
 
 ```yaml
 allowed_images:
@@ -61,12 +63,16 @@ Environment: `CI_ADAPTER_CONFIG` (path of that file) and, with `--print-jobs` on
 
 ```sh
 cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked && cargo deny check
+cargo clippy --all-targets --locked --features cluster -- -D warnings && cargo test --locked --features cluster && cargo deny --all-features check
 ```
 
-`ci-adapter --print-jobs` (with `CI_ADAPTER_CONFIG`, and optionally `CI_ADAPTER_CI_YAML`) prints the Jobs a request would create instead of answering the broker. The minimum supported Rust version is 1.89 (CI tests it).
+The Kubernetes client is behind the cargo feature `cluster` (`cargo build --release --features cluster`); without it the binary answers a run that would start a Job with a failure that says so.
+
+`scripts/rehearse.sh <binary> <image@sha256:digest>` runs the cluster build against a real cluster, as the broker would (two commits, one that passes and one that fails, and a repeat that must clash): 14 checks, including that the commit's files arrive through `pods/attach`, that the pod has no ServiceAccount token and that the log is kept. Run it under the adapter's own ServiceAccount (an impersonating kubeconfig) to prove its RBAC.
+
+`ci-adapter --print-jobs` (with `CI_ADAPTER_CONFIG`, and optionally `CI_ADAPTER_CI_YAML`) prints the Jobs a request would create instead of answering the broker. The minimum supported Rust version is 1.95 (CI tests it; `kube` sets it).
 
 ## Status
 
-0.0.x: the policy, the approvals reader, the spec parser (with hard limits), the Job renderer, the broker protocol and the reading of the spec and the tar of the commit from the node's Radicle storage are built and tested (78 tests; the approvals reader against real `rad` 1.10.3 output). **Not built yet:** the cluster mode (create the Jobs through the Kubernetes API, stream
-`git archive` into the source container, follow the pods, copy logs): it needs the CI namespaces on a cluster and is built after the node rebuild (ADR-0017, follow-up FU-0253). Until then a run that would start a Job
-finishes as a failure that says so. Licence: 0BSD.
+0.0.x: the policy, the approvals reader, the spec parser (with hard limits), the Job renderer, the broker protocol, the reading of the spec and the tar of the commit from the node's Radicle storage, and the cluster mode are built and tested (the approvals reader against real `rad` 1.10.3 output; the cluster mode against a fake runner and, with `scripts/rehearse.sh`, against the live node's `ci-jobs`, 2026-12-18). The cluster mode creates the Job, streams `git archive` into the `source` container over `pods/attach`, follows the Job, keeps the log in `log_dir` and answers the broker with one `triggered` and one `finished` line. Jobs of one run run in order and stop at the first failure.
+**Not built yet:** the dependency-fetch Job for the sandbox tier, uploading logs to storage, and the sandbox runtime itself (Kata is not installed on the node; ADR-0017, follow-up FU-0253). Licence: 0BSD.

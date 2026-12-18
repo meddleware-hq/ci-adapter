@@ -3,16 +3,16 @@
 //! Role: read the broker's one line from standard input, decide (classify, read `.radicle/ci.yaml`, render the Jobs) and answer with `triggered` and
 //! `finished` lines on standard output (the spec is read from the node's storage when the configuration names `radicle_home`); everything else goes to standard error. With `--print-jobs` it prints the Jobs it would create instead of answering
 //! the broker (for review and for the tests of the manifests). Creating Jobs on a cluster, attaching the source stream and following the pods is the
-//! cluster mode (feature `cluster`, built and rehearsed in W3.7 of the plan); without it a run that would start a Job finishes as a failure that says so.
+//! cluster mode (`cluster.rs`, with the Kubernetes client in `kube_runner.rs` behind the cargo feature `cluster`); a build without it finishes a run that would start a Job as a failure that says so.
 //!
 //! Environment: `CI_ADAPTER_CONFIG` (path of the operator's YAML), `CI_ADAPTER_CI_YAML` (path of a `.radicle/ci.yaml` to use instead of reading the commit; honoured only
 //! with `--print-jobs`). Exit codes: 0 after answering the broker (a failed run is a `finished: failure` line, not an exit code); 2 for a misuse of the command line.
 
 use ci_adapter::approvals::RadApprovals;
-use ci_adapter::classify::{Approvals, Decision, Lane, Tier, classify};
+use ci_adapter::classify::{Approvals, Decision, Lane, classify};
 use ci_adapter::config::Config;
 use ci_adapter::event::Request;
-use ci_adapter::job::{JobContext, job_name, render_job};
+use ci_adapter::job::{JobContext, render_job};
 use ci_adapter::response::{Response, printable};
 use ci_adapter::source;
 use ci_adapter::spec::RunSpec;
@@ -156,25 +156,56 @@ fn main() {
         }
         return;
     }
-    // Until the cluster mode exists, say what would have run, on standard error only.
+    // The cluster mode runs the Jobs and answers the broker itself; without the `cluster` feature the run cannot start and says so.
+    start_run(&ctx, &spec, &config, &mut out);
+}
+
+/// Run the Jobs of `spec` on the cluster and answer the broker (the build with the `cluster` feature).
+#[cfg(feature = "cluster")]
+fn start_run(ctx: &JobContext<'_>, spec: &RunSpec, config: &Config, out: &mut impl Write) {
+    // The archive is read from the node's storage, so a run without a Radicle home cannot deliver its source (the spec was read from there too).
+    let repo = match config
+        .radicle_home
+        .as_deref()
+        .map(|home| source::storage_path(Path::new(home), ctx.rid))
+    {
+        Some(Ok(p)) => p,
+        _ => return answer_skip(out, "the repository's storage cannot be found"),
+    };
+    // The pod's own credentials; a cluster that cannot be reached is a failed run, never a success.
+    let mut runner = match ci_adapter::kube_runner::KubeRunner::connect() {
+        Ok(r) => r,
+        Err(e) => return answer_skip(out, &e.to_string()),
+    };
+    // run_jobs prints the one `triggered` and the one `finished` line itself, so nothing else is written here.
+    // Its log of each job goes to `log_dir`, never to standard output (the broker reads that).
+    ci_adapter::cluster::run_jobs(&mut runner, ctx, spec, &repo, out);
+}
+
+/// Without the `cluster` feature nothing can start a Job: say what would have run, on standard error only, and fail the run so the broker never sees a success for work that did not happen.
+#[cfg(not(feature = "cluster"))]
+fn start_run(ctx: &JobContext<'_>, spec: &RunSpec, _config: &Config, out: &mut impl Write) {
+    // Local to this build: the cluster build does not need either, and an unused import would fail clippy.
+    use ci_adapter::classify::Tier;
+    use ci_adapter::job::job_name;
+    // The first job's name is what an operator would look for on the cluster if the run had started.
     let first = spec
         .jobs
         .first()
-        .map(|j| job_name(&commit, &j.name))
+        .map(|j| job_name(ctx.commit, &j.name))
         .unwrap_or_default();
     // Named for the log line only; the tier itself was fixed by the trust policy above.
-    let tier_name = if tier == Tier::Sandboxed {
+    let tier_name = if ctx.tier == Tier::Sandboxed {
         "sandboxed"
     } else {
         "trusted"
     };
     eprintln!(
-        "ci-adapter: would start {} job(s) in the {tier_name} tier, first {first}: the cluster mode is not built yet",
+        "ci-adapter: would start {} job(s) in the {tier_name} tier, first {first}: this build has no cluster mode (cargo feature `cluster`)",
         spec.jobs.len()
     );
-    // A run that would start a Job finishes as a failure that says so: the broker must never see a success for work that did not happen.
     answer_skip(
-        &mut out,
-        "the cluster mode (creating Jobs) is built in W3.7 of the plan",
+        out,
+        "this build of the adapter cannot create Jobs (built without the cluster feature)",
     );
 }
