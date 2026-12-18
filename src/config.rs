@@ -21,6 +21,10 @@ pub struct Config {
     pub sandbox_runtime_class: String,
     /// Images a job may use, each `registry/path@sha256:<64 hex>`. A job naming anything else is refused.
     pub allowed_images: Vec<String>,
+    /// The image of the `source` init container, which unpacks the commit's tar from standard input: digest-pinned, with `sh` and `tar`, and nothing else it needs.
+    /// When unset the first allowed image is used, which then has to carry both programs; a dedicated small image keeps that choice out of the jobs' menu.
+    #[serde(default)]
+    pub source_image: Option<String>,
     /// The Radicle home (`RAD_HOME`) whose `storage/` holds the repositories; needed to read `.radicle/ci.yaml` and to archive the commit.
     #[serde(default)]
     pub radicle_home: Option<String>,
@@ -54,6 +58,14 @@ fn default_runtime_class() -> String {
 }
 
 impl Config {
+    /// The image that runs the `source` init container: the dedicated one when configured, otherwise the first allowed image.
+    #[must_use]
+    pub fn source_image(&self) -> &str {
+        self.source_image
+            .as_deref()
+            .unwrap_or(&self.allowed_images[0])
+    }
+
     /// Parse the YAML, checking that every allowed image is pinned by digest.
     ///
     /// # Errors
@@ -67,6 +79,11 @@ impl Config {
                     n + 1
                 ));
             }
+        }
+        if let Some(image) = &cfg.source_image
+            && !crate::spec::is_digest_pinned(image)
+        {
+            return Err("the source image is not pinned by sha256 digest".into());
         }
         if cfg.allowed_images.is_empty() {
             return Err("allowed_images is empty: no job could run".into());

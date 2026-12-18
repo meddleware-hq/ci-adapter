@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.0.5] - 2026-12-18
+
+### Added
+- Configuration key `source_image`: a dedicated, digest-pinned image (`sh` and `tar` only) for the `source` init container. Unset, the first allowed image is used as before.
+
+### Decided
+- A job's log stays in `log_dir` on the seed's own volume and is served from there (`info_base_url`). The adapter holds no object-storage credential and has no S3 client: least privilege, and one fewer dependency in a process that runs untrusted-adjacent work.
+
 ## [0.0.4] - 2026-12-18
 
 The cluster mode (FU-0253).

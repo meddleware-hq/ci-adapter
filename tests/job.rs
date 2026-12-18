@@ -195,3 +195,33 @@ fn names_are_dns_safe_and_short() {
     assert_eq!(n, "ci-0123456789-test");
     assert!(n.len() <= 63);
 }
+
+/// The source container uses the dedicated image when one is configured, the first allowed image otherwise, and a tag-only one is refused.
+#[test]
+fn the_source_container_uses_its_own_image_when_configured() {
+    let own = "registry.example/ci/source@sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
+    let cfg = Config::from_yaml(&format!(
+        "allowed_images: [\"{IMAGE}\"]\nsource_image: \"{own}\"\n"
+    ))
+    .unwrap();
+    assert_eq!(cfg.source_image(), own);
+    let v = render_job(
+        &JobContext {
+            tier: Tier::Trusted,
+            rid: "rad:z3test",
+            commit: "0123456789abcdef0123456789abcdef01234567",
+            config: &cfg,
+        },
+        &job(Resources::Small, Network::None),
+    );
+    assert_eq!(pod(&v)["initContainers"][0]["image"], own);
+    // The job's own container still runs the allowed image.
+    assert_eq!(pod(&v)["containers"][0]["image"], IMAGE);
+    assert_eq!(config().source_image(), IMAGE);
+    assert!(
+        Config::from_yaml(&format!(
+            "allowed_images: [\"{IMAGE}\"]\nsource_image: \"registry.example/ci/source:latest\"\n"
+        ))
+        .is_err()
+    );
+}

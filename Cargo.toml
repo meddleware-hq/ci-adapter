@@ -2,7 +2,7 @@
 # The crate's identity. `rust-version` is the oldest toolchain CI is expected to build with.
 [package]
 name = "ci-adapter"
-version = "0.0.4"
+version = "0.0.5"
 edition = "2024"
 # Not a library for crates.io: it is built and run from this repository.
 publish = false

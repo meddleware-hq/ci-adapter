@@ -89,7 +89,7 @@ pub fn render_job(ctx: &JobContext<'_>, job: &JobSpec) -> Value {
         // The source is delivered on standard input by the adapter (see the module comment); the pod has no way to fetch it.
         "initContainers": [{
             "name": "source",
-            "image": ctx.config.allowed_images[0],
+            "image": ctx.config.source_image(),
             "command": ["/bin/sh", "-ec", "tar -x -C /work"],
             "stdin": true,
             "stdinOnce": true,

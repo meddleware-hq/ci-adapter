@@ -42,7 +42,8 @@ An unknown key is an error (a typo does not fall back to a default). The file is
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `allowed_images` | required | The images a job may use, each `registry/path@sha256:<64 hex>`. At least one. The first also runs the `source` init container, so it must contain `tar`. |
+| `allowed_images` | required | The images a job may use, each `registry/path@sha256:<64 hex>`. At least one. |
+| `source_image` | first allowed image | The `source` init container's image, `registry/path@sha256:<64 hex>`: it needs `sh` and `tar` and nothing else, so a small dedicated image is advised. When unset the first allowed image is used and must carry both. |
 | `jobs_namespace` | `ci-jobs` | Where a delegate's jobs run. |
 | `sandbox_namespace` | `ci-sandbox` | Where approved strangers' jobs run. |
 | `sandbox_runtime_class` | `kata` | The RuntimeClass of the sandbox (`gvisor` if Kata cannot be used). |
@@ -75,4 +76,4 @@ The Kubernetes client is behind the cargo feature `cluster` (`cargo build --rele
 ## Status
 
 0.0.x: the policy, the approvals reader, the spec parser (with hard limits), the Job renderer, the broker protocol, the reading of the spec and the tar of the commit from the node's Radicle storage, and the cluster mode are built and tested (the approvals reader against real `rad` 1.10.3 output; the cluster mode against a fake runner and, with `scripts/rehearse.sh`, against the live node's `ci-jobs`, 2026-12-18). The cluster mode creates the Job, streams `git archive` into the `source` container over `pods/attach`, follows the Job, keeps the log in `log_dir` and answers the broker with one `triggered` and one `finished` line. Jobs of one run run in order and stop at the first failure.
-**Not built yet:** the dependency-fetch Job for the sandbox tier, uploading logs to storage, and the sandbox runtime itself (Kata is not installed on the node; ADR-0017, follow-up FU-0253). Licence: 0BSD.
+Logs stay in `log_dir` (no object-storage upload, by decision: the adapter holds no storage credential). **Not built yet:** the dependency-fetch step for the sandbox tier (a pod with mirror access that fills a volume the Kata pod then mounts read-only; it needs Kata to be tested) and the sandbox runtime itself (Kata is not installed on the node; ADR-0017, follow-up FU-0253). Licence: 0BSD.
