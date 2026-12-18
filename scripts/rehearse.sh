@@ -8,6 +8,7 @@
 # (one request line on standard input) for two commits: one whose job succeeds and one whose job fails. It checks what the broker would read, that the job really saw the
 # commit's files (the source arrives through `pods/attach`, never over the network), that the log was kept, that nothing but the broker's two lines reached standard output,
 # and that the pod ran with no ServiceAccount token. The Jobs are deleted at the end. Exit status 0 only when every check passed.
+# Stop at the first unexpected failure and treat an unset variable as a mistake; the checks themselves count passes and failures instead of exiting.
 set -euo pipefail
 
 bin=${1:?usage: rehearse.sh <ci-adapter binary> <image@sha256:digest>}
@@ -23,18 +24,21 @@ bad() { fail=$((fail + 1)); echo "  FAIL $*"; }
 # The Jobs this run made (named from the two commits, so no other run's Job is touched) are removed whatever happens, and so is the scratch directory.
 good=""
 bad_commit=""
+# cleanup: delete only the two Jobs this run named (a repeat run or another commit is untouched) and the scratch directory, whatever the exit status.
 cleanup() {
   for c in "${good}" "${bad_commit}"; do
     [[ -n "${c}" ]] && kubectl -n "${ns}" delete job "ci-${c:0:10}-check" --ignore-not-found --wait=false >/dev/null 2>&1
   done
   rm -rf "${work}"
 }
+# Run the cleanup on every way out (success, a failed check, an interrupt), so no run leaves its Jobs or scratch files behind.
 trap cleanup EXIT
 
 # --- a Radicle storage with one repository: <home>/storage/<id> is a bare git repository -------------------------------------------------------------------------
 rid_id=z3rehearsalfixture
 home="${work}/home"
 mkdir -p "${home}/storage" "${work}/src/.radicle"
+# g <args>: git with a fixed identity and branch name, so the fixture commits do not depend on the machine's git configuration.
 g() { git -c user.name=t -c user.email=t@example.test -c init.defaultBranch=main "$@"; }
 (
   cd "${work}/src"

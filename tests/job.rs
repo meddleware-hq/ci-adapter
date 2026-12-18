@@ -196,6 +196,8 @@ fn names_are_dns_safe_and_short() {
     assert!(n.len() <= 63);
 }
 
+/// The `source_image` key (2026-12-18, 0.0.5): the init container gets its own pinned image, the job container is unchanged,
+/// and an image that is not pinned by digest is refused at load time, never at run time.
 /// The source container uses the dedicated image when one is configured, the first allowed image otherwise, and a tag-only one is refused.
 #[test]
 fn the_source_container_uses_its_own_image_when_configured() {

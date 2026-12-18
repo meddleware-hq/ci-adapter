@@ -50,6 +50,7 @@ impl Fake {
 }
 
 impl JobRunner for Fake {
+    /// The fake: records the call, then answers as the test scripted. Create the Job, mapping the API's "already exists" to the clash error so an existing run is never touched.
     fn create_job(&mut self, namespace: &str, job: &Value) -> Result<(), ClusterError> {
         let name = job["metadata"]["name"].as_str().unwrap_or("?").to_string();
         self.calls.push(format!("create {name}"));
@@ -62,6 +63,7 @@ impl JobRunner for Fake {
             Ok(())
         }
     }
+    /// The fake: records the call, then answers as the test scripted. Wait until the `source` init container is running and waiting on its standard input, or give up after the limit.
     fn wait_source_ready(
         &mut self,
         _ns: &str,
@@ -75,6 +77,7 @@ impl JobRunner for Fake {
         self.calls.push(format!("ready {job}"));
         self.ready.clone()
     }
+    /// The fake: records the call, then answers as the test scripted. Attach to the `source` container and copy the archive command's output into its standard input, then close it so `tar` finishes.
     fn stream_source(
         &mut self,
         _ns: &str,
@@ -95,6 +98,7 @@ impl JobRunner for Fake {
         self.calls.push(format!("stream {pod}"));
         self.stream.clone()
     }
+    /// The fake: records the call, then answers as the test scripted. Poll the Job until it succeeds or fails, or the deadline plus slack passes.
     fn wait_finished(
         &mut self,
         _ns: &str,
@@ -107,10 +111,12 @@ impl JobRunner for Fake {
         let n = self.calls.iter().filter(|c| c.starts_with("wait ")).count();
         self.outcomes[(n - 1).min(self.outcomes.len() - 1)].clone()
     }
+    /// The fake: records the call, then answers as the test scripted. Read the Job pod's logs (the job container, then the source container), cut at the byte limit.
     fn logs(&mut self, _ns: &str, job: &str, _max: usize) -> Result<String, ClusterError> {
         self.calls.push(format!("logs {job}"));
         self.log.clone()
     }
+    /// The fake: records the delete so a test can prove a broken step cleaned up and a clash did not.
     fn delete_job(&mut self, _ns: &str, job: &str) -> Result<(), ClusterError> {
         self.calls.push(format!("delete {job}"));
         Ok(())
