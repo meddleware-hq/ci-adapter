@@ -47,6 +47,7 @@ An unknown key is an error (a typo does not fall back to a default). The file is
 | `jobs_namespace` | `ci-jobs` | Where a delegate's jobs run. |
 | `sandbox_namespace` | `ci-sandbox` | Where approved strangers' jobs run. |
 | `sandbox_runtime_class` | `kata` | The RuntimeClass of the sandbox (`gvisor` if Kata cannot be used). |
+| `job_runtime_class` | unset | The RuntimeClass of the delegates' ordinary jobs (unset: the node's default). Name `runc` on a node whose default `crun` runs containers under a stacked AppArmor profile that refuses a process the signal to its own child. |
 | `radicle_home` | none | The node's `RAD_HOME`. Needed to read `.radicle/ci.yaml` from the commit and to read approvals; without it nothing runs (a stranger's patch always waits). |
 | `rad_path` | `rad` | The `rad` program used for `rad cob log`. |
 | `log_dir` | none | Where each job's log is kept, as `<job name>.log`. Logs are untrusted text and never go to standard output. |

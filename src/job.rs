@@ -122,6 +122,9 @@ pub fn render_job(ctx: &JobContext<'_>, job: &JobSpec) -> Value {
     // The VM-grade runtime is what contains hostile code: a kernel boundary the container runtime alone does not give.
     if sandboxed {
         pod["runtimeClassName"] = json!(ctx.config.sandbox_runtime_class);
+    } else if let Some(class) = &ctx.config.job_runtime_class {
+        // A delegate's job keeps the container runtime, but the operator may name which one (see `Config::job_runtime_class`).
+        pod["runtimeClassName"] = json!(class);
     }
     // The Job wrapper: no retries, a deadline, and deletion ten minutes after it finishes.
     json!({

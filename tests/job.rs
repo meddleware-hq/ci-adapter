@@ -156,6 +156,26 @@ fn the_trusted_tier_runs_in_its_namespace_with_the_default_runtime() {
     );
 }
 
+/// The operator may name the runtime class of the delegates' jobs; the sandbox keeps its own and never takes it.
+#[test]
+fn the_operator_may_name_the_runtime_class_of_the_trusted_tier() {
+    let cfg = Config::from_yaml(&format!(
+        "allowed_images: [\"{IMAGE}\"]\njob_runtime_class: runc\n"
+    ))
+    .unwrap();
+    let ctx = |tier| JobContext {
+        tier,
+        rid: "rad:z3test",
+        commit: "0123456789abcdef0123456789abcdef01234567",
+        config: &cfg,
+    };
+    let spec = job(Resources::Small, Network::None);
+    let trusted = render_job(&ctx(Tier::Trusted), &spec);
+    let sandboxed = render_job(&ctx(Tier::Sandboxed), &spec);
+    assert_eq!(pod(&trusted)["runtimeClassName"], "runc");
+    assert_eq!(pod(&sandboxed)["runtimeClassName"], "kata");
+}
+
 /// The sandbox tier has its own namespace, the VM-grade runtime and the no-network label.
 #[test]
 fn the_sandbox_has_its_namespace_a_vm_grade_runtime_and_never_the_network() {
