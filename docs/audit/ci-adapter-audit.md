@@ -9,7 +9,7 @@
   Not triggered: PRIV (nothing is stored or sent; the only person-linked value is a Radicle DID, a public key, printed in a skip reason on standard error; the record-of-processing row for the node, broker and report pages comes with the seed work, FU-0254);
   RFC (the broker protocol and `.radicle/ci.yaml` are Radicle's and ours, not a standards body's; the OCI digest syntax is checked in `spec.rs`); GO, TS, VUE, A11Y, SITE (no such code); PX (nothing is forwarded);
   DB, SUI, SC, SEAL, WAL, CF, OPS, HOST (none touched); PLATFORM (the namespaces, quotas, policies and RBAC it relies on are `post-bootstrap/_prepared/ci/`, audited with the platform).
-**Deployment status:** `0.0.2` in `Cargo.toml` (CHANGELOG 2026-12-10); `main` is `275d6c4`; no tag, no release workflow, no crate and no image exist; GitHub repository `meddleware-org/ci-adapter` exists (CI green per FU-0253). Nothing runs on the node:
+**Deployment status:** `0.0.2` in `Cargo.toml` (CHANGELOG 2026-12-10); `main` is `275d6c4`; no tag, no release workflow, no crate and no image exist; GitHub repository `meddleware-hq/ci-adapter` exists (CI green per FU-0253). Nothing runs on the node:
   Radicle, the broker, Kata and the CI namespaces are planned (`post-bootstrap/_prepared/ci/` is "prepared, not applied", FU-0254); the library answers every run that would start a Job with a failure that says the cluster mode is not built.
 **Review date:** 2026-12-10
 **Reviewer:** Internal review
