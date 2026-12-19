@@ -5,7 +5,7 @@
 ## [0.0.6] - 2026-12-19
 
 ### Added
-- Configuration key `job_runtime_class`: the RuntimeClass of the delegates' ordinary jobs (the sandbox keeps `sandbox_runtime_class`). Found by the first real pilot run: under the node's default `crun` handler a Go test that sends SIGTERM to its own subprocess fails with `permission denied` (AppArmor label `crio-default//&crun`); `runc` does not.
+- Configuration key `job_runtime_class`: the RuntimeClass of the delegates' ordinary jobs (the sandbox keeps `sandbox_runtime_class`). Not needed for the AppArmor `permission denied` on signals between a pod's own processes that the first pilot run found: that happens under `runc` too.
 
 ## [0.0.5] - 2026-12-18
 

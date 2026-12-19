@@ -19,8 +19,7 @@ pub struct Config {
     /// The RuntimeClass of the sandbox (`kata`; `gvisor` when Kata cannot be used).
     #[serde(default = "default_runtime_class")]
     pub sandbox_runtime_class: String,
-    /// The RuntimeClass of the delegates' ordinary jobs; unset, the node's default runtime is used. The live node's default (`crun`) runs containers under a stacked
-    /// AppArmor profile that refuses a process the signal it sends to its own child (a test that stops a subprocess fails with `permission denied`), so the operator names `runc` there.
+    /// The RuntimeClass of the delegates' ordinary jobs; unset, the node's default handler is used.
     #[serde(default)]
     pub job_runtime_class: Option<String>,
     /// Images a job may use, each `registry/path@sha256:<64 hex>`. A job naming anything else is refused.
