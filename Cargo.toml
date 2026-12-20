@@ -8,7 +8,7 @@ edition = "2024"
 publish = false
 license = "0BSD"
 description = "Radicle CI broker adapter: classifies who asked for a run (delegate, stranger, approved stranger) and runs it as an ephemeral hardened Kubernetes Job."
-repository = "https://github.com/meddleware-org/ci-adapter"
+repository = "https://github.com/meddleware-hq/ci-adapter"
 rust-version = "1.95"
 
 # The library holds every decision (so every decision is unit-tested); the binary only reads the broker's line and prints its answers.
