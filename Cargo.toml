@@ -25,7 +25,7 @@ path = "src/main.rs"
 # Request and spec types (derive only), exact versions like the rest of the fleet.
 serde = { version = "=1.0.230", features = ["derive"] }
 # `.radicle/ci.yaml` and the operator's configuration: a safe-Rust YAML parser with hard limits (no unsafe code; the previous parser, serde_yaml_ng over unsafe-libyaml, is unmaintained, RUSTSEC-2024-0449).
-serde-saphyr = { version = "=3.0.0", default-features = false, features = ["deserialize"] }
+serde-saphyr = { version = "=3.1.0", default-features = false, features = ["deserialize"] }
 # The broker's JSON lines and the rendered Job.
 serde_json = "=1.0.157"
 # Error types with messages that never repeat the input.
