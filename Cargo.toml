@@ -29,11 +29,11 @@ serde-saphyr = { version = "=3.1.0", default-features = false, features = ["dese
 # The broker's JSON lines and the rendered Job.
 serde_json = "=1.0.157"
 # Error types with messages that never repeat the input.
-thiserror = "=2.0.21"
+thiserror = "=2.0.24"
 # The cluster mode (feature `cluster`): the Kubernetes API client with websocket attach (stdin of the `source` container), its object types for v1.36, and a current-thread runtime.
 kube = { version = "=5.3.0", optional = true, default-features = false, features = ["client", "rustls-tls", "ring", "ws"] }
 k8s-openapi = { version = "=0.29.0", optional = true, default-features = false, features = ["v1_36"] }
-tokio = { version = "=1.54.2", optional = true, default-features = false, features = ["rt", "process", "io-util", "time"] }
+tokio = { version = "=1.55.0", optional = true, default-features = false, features = ["rt", "process", "io-util", "time"] }
 
 # The Kubernetes client, built only for the binary that runs beside the Radicle node (`cargo build --features cluster`). The library's decisions and the orchestration
 # (`cluster.rs`) do not need it, so the default build and its tests stay small and offline.
